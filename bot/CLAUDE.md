@@ -385,3 +385,9 @@ changed, restarts the systemd service `btr-bot`, and rolls back automatically if
   jour la description » is not sent to the rewrite) then `revise_description` → yt_meta_offer (button « Mettre à jour
   YouTube », chapters in place at stage done). publish / description_for_youtube / description_with_chapters / recap
   read ep.get("description") or "" (description_with_chapters writes one when missing).
+- Episode done by hand (Loïc 07.12, EP17 Amanda & Sarah, two guests on one camera, everything posted by hand): tool
+  episode_close(link) → confirm button epclose:<vid> → `close_episode`: `close_episode_state` (reels not validated →
+  dropped + manual, posts / community items → posted + manual, stage done, ep["closed_manual"], no longer reg.active)
+  then `ep_cleanup` (the episode's messages out of the topics, its « À valider » message gone). Files, Drive, ClickUp,
+  YouTube untouched (EP17's 16 « Ep Nov 24 » calendar tasks were set to posted from Claude; the World Atlas 16 catch-up
+  left as is). Boot one-shot ep17_closed_1207.

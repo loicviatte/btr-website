@@ -439,6 +439,11 @@ TOOLS = [
                                          "(« renvoie-moi les reels », « remontre-moi le 1, 2, 3 », « je veux les revoir »). "
                                          "Sans liste = tous les reels validés ou à valider. Instantané.",
      "input_schema": {"type": "object", "properties": {"nums": {"type": "array", "items": {"type": "integer"}}}}},
+    {"name": "episode_close", "description": "TERMINER un épisode que Loïc a fini / publié lui-même (« marque l'épisode "
+                                           "comme fait / publié », « j'ai tout posté à la main », « on passe au suivant ») : "
+                                           "bouton de confirmation, puis reels non validés mis de côté, posts marqués "
+                                           "publiés, messages effacés des fils. link = lien / ID YouTube, sinon l'épisode actif.",
+     "input_schema": {"type": "object", "properties": {"link": {"type": "string"}}}},
     {"name": "reels_reframe", "description": "RECADRER des reels en attente (« recrop », « refais le cadrage », « le plan "
                                             "large n'est pas en split screen », « on voit le décor et pas la guest ») : "
                                             "l'image est refaite avec les règles de cadrage actuelles (plan large = écran "

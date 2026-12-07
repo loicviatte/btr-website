@@ -1498,6 +1498,17 @@ def tool_handlers(ctx, images: list) -> dict:
         asyncio.create_task(show_reels(ctx, ep, nums))     # just sending files: no need to wait for the heavy queue
         return f"j'envoie les reels {', '.join(map(str, nums))} tels quels (sans rien refaire)"
 
+    async def episode_close(link=None):
+        m = re.search(r"(?:v=|youtu\.be/|shorts/|^)([\w-]{11})", (link or "").strip())
+        ep = reg.episode(m.group(1)) if m else need()
+        name = ep.get("guest_name") or ep.video_id
+        await say(ctx, f"Je marque <b>{esc(name)}</b> comme terminé et publié ? Les reels non validés sont mis de côté, "
+                       "les posts et stories marqués publiés, plus rien n'est proposé ni programmé pour cet épisode, et "
+                       "ses messages sont effacés des fils (fichiers, Drive, ClickUp et YouTube ne bougent pas).",
+                  reply_markup=K([[B("✅ Oui, terminé", callback_data=f"epclose:{ep.video_id}"),
+                                   B("Non", callback_data="epclose:no")]]))
+        return "bouton de confirmation affiché : rien ne change sans son clic"
+
     async def reels_reframe(nums=None):
         ep = reels_or_fail()
         nums = [int(x) for x in nums or []] or sorted(int(k) for k, it in RS(ep).data["items"].items()
@@ -1970,6 +1981,7 @@ def tool_handlers(ctx, images: list) -> dict:
             "reel_subtitles": reel_subtitles, "reels_resend": reels_resend, "reel_cover": reel_cover,
             "reels_file": reels_file, "reel_undrop": reel_undrop, "reels_cover_search": reels_cover_search,
             "reels_show": reels_show, "reels_stop": reels_stop, "reels_reframe": reels_reframe,
+            "episode_close": episode_close,
             "posts_make": posts_make_t, "post_feedback": post_feedback, "post_photos": post_photos, "post_zoom": post_zoom,
             "post_text_move": post_text_move, "post_text_size": post_text_size, "post_publish_now": post_publish_now, "post_photo_choices": post_photo_choices, "post_photo_pick": post_photo_pick,
             "post_moment_choices": post_moment_choices, "post_moment_pick": post_moment_pick,
@@ -3850,6 +3862,15 @@ async def on_button(update: Update, ctx):
     if q.data.startswith("rst:"):
         await on_fresh_button(ctx, q, q.data)
         return
+    if q.data.startswith("epclose:"):
+        try:
+            await q.edit_message_reply_markup(None)
+        except Exception:  # noqa: BLE001
+            pass
+        vid = q.data.split(":", 1)[1]
+        if vid != "no":
+            bg(ctx, "Épisode terminé", close_episode(ctx, reg.episode(vid)))
+        return
     if q.data.startswith("tz:"):
         await on_teaser_button(ctx, q, q.data)
         return
@@ -4766,6 +4787,13 @@ async def on_boot(app):
             finally:
                 topics.TOPIC.reset(tok)
         app.job_queue.run_once(_reel7, when=110, name="reel7-flash-1103")
+    if not reg.data.get("ep17_closed_1207"):        # Loïc 07.12: EP17 (Amanda & Sarah) done and posted by hand
+        reg.data["ep17_closed_1207"] = True
+        reg.save()
+
+        async def _ep17(ctx):
+            await close_episode(ctx, reg.episode("lcGtQMjiQWI"))
+        app.job_queue.run_once(_ep17, when=60, name="ep17-closed-1207")
     if not reg.data.get("duo_guests_1125"):         # Loïc 25.11, EP17 Amanda & Sarah (two guests, one camera):
         reg.data["duo_guests_1125"] = True            # « pas de plan guest trouvé » on every post → photos made again
         reg.save()
@@ -6866,6 +6894,58 @@ def ep_all_posted(ep) -> bool:
     tasks = ep_calendar(ep)
     return (ep.stage == "done" and bool(tasks)
             and all(((t.get("status") or {}).get("status") or "").lower() in _dash.DONE for t in tasks))
+
+
+def close_episode_state(ep) -> dict:
+    """Loïc 07.12 (EP17 Amanda & Sarah: two guests on one camera, everything made and posted by hand): the bot's own
+    work on the episode marked finished so nothing is offered, scheduled or reminded again. Reels not validated →
+    « dropped » (manual), posts / YouTube Community → « posted » (manual), stage done, no longer the active episode.
+    Files, Drive and YouTube are untouched. Returns what changed."""
+    import json as _json
+    out = {"reels": 0, "posts": 0, "community": 0}
+    rs = RS(ep)                                             # one shared object per process: changed in place
+    for it in (rs.data.get("items") or {}).values():
+        if isinstance(it, dict) and it.get("status") not in ("ok", "dropped"):
+            it["status"], it["manual"] = "dropped", True
+            out["reels"] += 1
+    if out["reels"]:
+        rs.save()
+    for name, key, done, field in (("posts.json", "posts", "posted", "items"),
+                                   ("community.json", "community", "posted", "items")):
+        f = ep.dir / name
+        try:
+            d = _json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        for it in (d.get(field) or {}).values():
+            if not isinstance(it, dict):
+                continue
+            if it.get("status") == "posted":
+                continue
+            it["status"], it["manual"] = done, True
+            out[key] += 1
+        f.write_text(_json.dumps(d, ensure_ascii=False, indent=1))
+    if ep.stage != "done":
+        ep.stage = "done"
+    ep["closed_manual"] = True
+    ep.save()
+    if reg.active == ep.video_id:
+        reg.active = None
+    return out
+
+
+async def close_episode(ctx, ep):
+    out = await run(close_episode_state, ep)
+    n = await ep_cleanup(ctx, ep)
+    name = ep.get("guest_name") or ep.video_id
+    tok = topics.TOPIC.set("general")
+    try:
+        await say(ctx, f"✅ {esc(name)} : marqué terminé et publié. Reels non validés mis de côté : {out['reels']}, "
+                       f"posts marqués publiés : {out['posts']}, posts YouTube Community : {out['community']}. "
+                       f"{n} message{'s' if n > 1 else ''} effacé{'s' if n > 1 else ''} des fils : place au prochain épisode. "
+                       "Les fichiers, Drive, ClickUp et YouTube n'ont pas bougé.")
+    finally:
+        topics.TOPIC.reset(tok)
 
 
 async def ep_cleanup(ctx, ep) -> int:
