@@ -40,9 +40,39 @@ jobs:
           ssh root@"$HOST" "journalctl -u btr-bot --since '$SINCE' --no-pager -o cat" \
             | sed -E 's#/bot[0-9]+:[A-Za-z0-9_-]+/#/bot<hidden>/#g; s#(token|secret|key)=[^ &]*#\1=<hidden>#gI' \
             | grep -v 'getUpdates\|Running job\|executed successfully' | grep -E -A14 "$PAT" | tail -300
-      - name: yt-dlp check (bot venv)
+      - name: Reel diag (read only)
         run: |
-          ssh root@"$HOST" 'cd /opt/btr-bot && echo "yt-dlp $(.venv/bin/yt-dlp --version)" && timeout 180 .venv/bin/yt-dlp --cookies secrets/youtube_cookies.txt --no-warnings -F "https://www.youtube.com/watch?v=lcGtQMjiQWI" 2>&1 | tail -3'
+          ssh root@"$HOST" 'cd /opt/btr-bot && set -a && . ./.env && set +a && .venv/bin/python - <<"PY"
+          import json, sys
+          sys.path.insert(0, ".")
+          from btrbot.config import Settings
+          from btrbot.pipeline import Pipeline
+          from btrbot.state import Episode
+          from btrbot import reels as R
+          cfg = Settings(); pipe = Pipeline(cfg)
+          ep = Episode(cfg.data_dir, "Kx54IDp-BVY")
+          d = json.loads((ep.dir / "reels.json").read_text())
+          n = 9
+          cand = next(c for c in d["cands"] if c["n"] == n); it = d["items"][str(n)]
+          edit = json.loads((pipe.reel_work(ep, n) / "edit.json").read_text())
+          print("EDIT LAYOUT:", [(round(p["out"], 2), p["frames"], p["kind"]) for p in edit["layout"]])
+          orig_sl = R.shot_layouts
+          def sl(samples, cuts, a, b):
+              shots = orig_sl(samples, cuts, a, b)
+              for sh in shots:
+                  print("SHOT", round(sh["a"], 2), round(sh["b"], 2), sh["kind"], {k: v for k, v in sh.items() if k in ("duo", "rescued")})
+                  for t, c in samples:
+                      if sh["a"] <= t < sh["b"]:
+                          print("   ", round(t, 2), c.get("kind"), c.get("duo", ""), json.dumps({k: {x: round(y, 3) for x, y in v.items()} for k, v in c.items() if isinstance(v, dict)}))
+              return shots
+          R.shot_layouts = sl
+          def pc(*a, **k):
+              out = R._orig_pieces(*a, **k)
+              print("PIECES:", [(round(p["out"], 2), round(p["src"], 2), p["kind"]) for p in out])
+              raise SystemExit(0)
+          R._orig_pieces = R.pieces; R.pieces = pc
+          pipe.reel_repicture(ep, dict(cand), list(it["shift"]), list(it["cuts"]), True)
+          PY' 2>&1 | grep -v "WARN\|Warning\|warn(" | tail -120
       - name: Posts state
         run: |
           ssh root@"$HOST" 'cd /opt/btr-bot/data/episodes && for f in */posts.json; do echo "== $f"; python3 -c "
