@@ -471,6 +471,9 @@ def sample_frames(src: Path, a: float, b: float, out_dir: Path, fps: float = 3.0
     return [(a + (int(p.stem[2:]) - 1) / fps + 0.5 / fps, p) for p in files]
 
 
+WIDE_MAX = 0.17      # biggest face height (fraction of the frame) still read as a wide shot of both
+
+
 def classify(img, faces) -> dict:
     """What the frame shows: one person (guest / marius), both (wide shot), or nobody we can use."""
     from .faces import MATCH, NOT_MATCH
@@ -490,7 +493,11 @@ def classify(img, faces) -> dict:
         # a wide shot: Marius (best match) and the biggest other face, at comparable sizes
         mf = max(fs, key=lambda f: f.sim_marius)
         gf = [f for f in fs if f is not mf][0]
-        if mf.sim_marius >= NOT_MATCH and min(mf.box[3], gf.box[3]) >= 0.4 * max(mf.box[3], gf.box[3]):
+        # Loïc 10.12 (Flavia reel 9 at 9 s: split screen on a close-up of Marius): his close-up (face 22 % of the
+        # height) also caught a small face far behind him (10 %, score 0.8), which passed the old 40 % size rule. A
+        # real wide shot has both faces small and alike: the bigger one ≤ WIDE_MAX of the height, sizes within 60 %.
+        if (mf.sim_marius >= NOT_MATCH and min(mf.box[3], gf.box[3]) >= 0.6 * max(mf.box[3], gf.box[3])
+                and max(mf.box[3], gf.box[3]) / H <= WIDE_MAX):
             return {"kind": "both", "marius": info(mf), "guest": info(gf)}
         # Two guests on one camera, no Marius (Loïc 25.11, EP17 Amanda & Sarah): split screen, left guest on top
         a, b = fs[0], fs[1]

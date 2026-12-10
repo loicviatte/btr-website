@@ -391,3 +391,10 @@ changed, restarts the systemd service `btr-bot`, and rolls back automatically if
   then `ep_cleanup` (the episode's messages out of the topics, its « À valider » message gone). Files, Drive, ClickUp,
   YouTube untouched (EP17's 16 « Ep Nov 24 » calendar tasks were set to posted from Claude; the World Atlas 16 catch-up
   left as is). Boot one-shot ep17_closed_1207.
+- Split screen on a close-up (Loïc 10.12, Flavia reel 9 at 9 s): Marius's close-up (face 22 % of the height) also
+  caught a small face far behind him (10 %, score 0.81) → « both » with the old 40 % size rule, and the shot vote made it
+  a split. `reels.classify` « both » now needs the two faces within 60 % of each other and the bigger ≤ WIDE_MAX 0.17
+  of the height. Found with the read-only « Reel diag » step on the bot-logs branch (prints every sampled frame of a
+  reel's shots). `reel_repicture(dry=True)` = would the framing change (and where), no render. reels_reframe now also
+  works on a validated reel not filed yet. Boot one-shot close_split_1210: Flavia's reels in preview reframed and
+  sent, validated ones checked (dry) and listed.

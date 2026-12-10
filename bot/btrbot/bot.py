@@ -1093,8 +1093,8 @@ async def reframe_reels(ctx, ep, nums: list[int]):
         if not item or not cand or not pipe.reel_edit_kept(ep, n):
             await say(ctx, f"Reel {n} : son montage n'est plus sur le serveur, je ne peux pas le recadrer.")
             continue
-        if item.get("status") == "ok":
-            await say(ctx, f"Reel {n} est déjà validé : je n'y touche pas (dis « rouvre le reel {n} » d'abord).")
+        if item.get("status") == "ok" and item.get("filed"):
+            await say(ctx, f"Reel {n} est déjà rangé (Drive / ClickUp) : je n'y touche pas.")
             continue
         try:
             res = await run(pipe.reel_repicture, ep, dict(cand), list(item["shift"]), list(item["cuts"]), True)
@@ -4787,6 +4787,41 @@ async def on_boot(app):
             finally:
                 topics.TOPIC.reset(tok)
         app.job_queue.run_once(_reel7, when=110, name="reel7-flash-1103")
+    if not reg.data.get("close_split_1210"):        # Loïc 10.12: Flavia reel 9, split screen on Marius's close-up
+        reg.data["close_split_1210"] = True
+        reg.save()
+
+        async def _split2(ctx):
+            ep = reg.episode("Kx54IDp-BVY")
+            items = RS(ep).data.get("items") or {}
+            todo = sorted(int(k) for k, it in items.items() if it.get("status") == "preview")
+            done = sorted(int(k) for k, it in items.items() if it.get("status") == "ok")
+            tok = topics.TOPIC.set("reels")
+            try:
+                async def go():
+                    if todo:
+                        await reframe_reels(ctx, ep, todo)
+                    hit = []
+                    for n in done:
+                        item, cand = reel_item(ep, n), reel_cand(ep, n)
+                        if not cand or not pipe.reel_edit_kept(ep, n):
+                            continue
+                        try:
+                            r = await run(pipe.reel_repicture, ep, dict(cand), list(item["shift"]), list(item["cuts"]),
+                                          True, True)
+                        except Exception:  # noqa: BLE001
+                            continue
+                        if r.get("changed"):
+                            hit.append(f"reel {n} (à {', '.join(f'{x:g} s' for x in r['at'])})")
+                    if hit:
+                        await say(ctx, "ℹ️ Reels déjà validés qui ont le même défaut (écran partagé sur un gros plan) : "
+                                       + " ; ".join(hit) + ". Dis « recadre le reel N » pour le refaire (tant qu'il n'est pas rangé).")
+                    elif done:
+                        await say(ctx, "Vérifié : les reels déjà validés n'ont pas ce défaut.")
+                bg(ctx, "Reels (gros plans)", go())
+            finally:
+                topics.TOPIC.reset(tok)
+        app.job_queue.run_once(_split2, when=120, name="close-split-1210")
     if not reg.data.get("ep17_closed_1207"):        # Loïc 07.12: EP17 (Amanda & Sarah) done and posted by hand
         reg.data["ep17_closed_1207"] = True
         reg.save()

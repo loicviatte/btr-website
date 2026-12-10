@@ -743,7 +743,8 @@ class Pipeline:
         return {**self.reel_subtitles(ep, cand, fixes or [], note), "status": "preview", "confidence": round(conf),
                 "shots": {k: kinds.count(k) for k in set(kinds)}, "missing_cuts": missing, "doubts": doubts}
 
-    def reel_repicture(self, ep: Episode, cand: dict, shift: list, cuts: list, only_if_changed: bool = False) -> dict:
+    def reel_repicture(self, ep: Episode, cand: dict, shift: list, cuts: list, only_if_changed: bool = False,
+                       dry: bool = False) -> dict:
         """The picture of a kept edit made again (new framing rules), the sound and the subtitles (subs.ass) as they
         are. The cut is worked out again from the kept clip, words and SRT choices, and must give exactly the stored
         pieces, else nothing changes."""
@@ -784,6 +785,9 @@ class Pipeline:
             raise RuntimeError("le découpage ne retombe pas exactement sur le montage gardé : rien changé")
         if only_if_changed and [p["kind"] for p in pcs] == [p.get("kind") for p in edit["layout"]]:
             return {"unchanged": True, "rescued": rescued}
+        if dry:                                       # only tell whether the framing would change (no render)
+            return {"changed": True, "at": [round(p["out"], 1) for p, q in zip(pcs, edit["layout"])
+                                            if p["kind"] != q.get("kind")]}
         held = [round(p["out"], 2) for p in pcs if "hold" in p]
         video = R.render_video(clip, pcs, info, work / "pieces")
         video.replace(work / "base.mp4")
