@@ -112,7 +112,7 @@ V2 = {
     "youtube": dict(W=1920, H=1080, fx=1340, fy=500, fpx=400, fx_min=1180, text_left=100, text_top=None, fs=96,
                     ks=176, max_w=960, max_bottom=1040, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=None),
     "instagram": dict(W=1080, H=1920, fx=540, fy=1130, fpx=400, fx_min=420, text_left=78, text_top=250, fs=90, ks=164,
-                      max_w=924, max_bottom=760, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=1660),
+                      max_w=924, max_bottom=760, logo=(0, 0, 0), part=(63, 34, 30), name_at=1660),  # no BTR logo on the vertical (Loïc 16.12)
     "square": dict(W=1080, H=1080, fx=790, fy=560, fpx=300, fx_min=700, text_left=60, text_top=None, fs=64, ks=116,
                    max_w=600, max_bottom=1040, logo=(18, 9, 220), part=(48, 26, 24), name_at=None),
 }
@@ -138,8 +138,9 @@ def _v2_images(work: Path, fmt: str, guest_4k: Path, face: dict, L: dict | None 
     cx = float(face.get("cx") or 0.5)
     cy = float(face.get("top", 0.3)) + fh / 2
     # background: always the same blurred library of the set (Loïc 16.12: « c'est toujours le même »),
-    # assets/bg_library.jpg (1920×1080, made from a wide shot of the set), cover W×H, centred
-    lib = Image.open(ASSETS / "bg_library.jpg").convert("RGB")
+    # assets/bg_library_wide.jpg (1920×1080: books, gold line, slats) for horizontal + square, assets/bg_library.jpg
+    # (1080×1920 bookshelf column, same scale) for the vertical; both from set photos, never zoomed (Loïc 16.12)
+    lib = Image.open(ASSETS / ("bg_library_wide.jpg" if W >= H else "bg_library.jpg")).convert("RGB")  # wide (horizontal + square, no zoom): books left, gold line, slats; vertical: bookshelf column, same scale
     k = max(W / lib.size[0], H / lib.size[1])
     bw, bh = round(lib.size[0] * k), round(lib.size[1] * k)
     bx, by = (bw - W) // 2, (bh - H) // 2
@@ -160,7 +161,8 @@ def _v2_images(work: Path, fmt: str, guest_4k: Path, face: dict, L: dict | None 
     x1, y1 = min(SW, (W - ox) / s), min(SH, (H - oy) / s)
     crop = src.crop((int(x0), int(y0), int(x1), int(y1)))
     cw, ch = max(1, round((x1 - x0) * s)), max(1, round((y1 - y0) * s))
-    cut = imaging.cutout(crop.resize((cw, ch), Image.LANCZOS))
+    crop = crop.resize((cw, ch), Image.LANCZOS)
+    cut = imaging.refine_edges(crop, imaging.cutout(crop))   # cleaner edge: hair, no orange chair rim (Loïc 16.12)
     cut.save(work / f"v2_{fmt}_cut.png")
     return {"bg": f"v2_{fmt}_bg.jpg", "cut": f"v2_{fmt}_cut.png", "cut_left": round(ox + x0 * s),
             "cut_top": round(oy + y0 * s), "cut_w": cw}

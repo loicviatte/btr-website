@@ -4799,8 +4799,8 @@ async def on_boot(app):
             finally:
                 topics.TOPIC.reset(tok)
         app.job_queue.run_once(_reel7, when=110, name="reel7-flash-1103")
-    if not reg.data.get("thumbs_v2b_1216"):         # Loïc 16.12: Kristina's thumbnails again, in the validated new design
-        reg.data["thumbs_v2b_1216"] = True
+    if not reg.data.get("thumbs_v2c_1216"):         # Loïc 16.12: Kristina's thumbnails again, in the validated new design
+        reg.data["thumbs_v2c_1216"] = True
         reg.save()
 
         async def _v2(ctx):
@@ -4809,7 +4809,7 @@ async def on_boot(app):
                 return
             tok = topics.TOPIC.set("thumbs")
             try:
-                await say(ctx, "🎨 Nouveau design des miniatures (comme Flavia) : je refais celles de Kristina.")
+                await say(ctx, "🎨 Nouveau design des miniatures validé (fonds plateau, carré, vertical sans logo, détourage plus propre) : je refais celles de Kristina.")
                 bg(ctx, "Miniatures (nouveau design)", make_thumbs(ctx, ep))
             finally:
                 topics.TOPIC.reset(tok)

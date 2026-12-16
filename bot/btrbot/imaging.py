@@ -97,6 +97,53 @@ def cutout(img: Image.Image) -> Image.Image:
     return rgba
 
 
+def _guided(guide: np.ndarray, src: np.ndarray, r: int, eps: float) -> np.ndarray:
+    """Grey guided filter (He et al.) with box filters: opencv-headless has no ximgproc."""
+    import cv2
+    box = lambda x: cv2.boxFilter(x, -1, (2 * r + 1, 2 * r + 1))
+    mi, mp = box(guide), box(src)
+    a = (box(guide * src) - mi * mp) / (box(guide * guide) - mi * mi + eps)
+    b = mp - a * mi
+    return box(a) * guide + box(b)
+
+
+def refine_edges(img: Image.Image, rgba: Image.Image) -> Image.Image:
+    """Cleaner cut-out edge for the new thumbnail design (Loïc 16.12 « moyen que le détourage soit mieux ? »):
+    the alpha is guided by the photo in a band around the outline (follows the real hair / cloth edge instead of a
+    hard model edge), slightly tightened (no set halo); the body below the hair is pulled in ~2 px (the clothes' rim
+    is where the set's colour bleeds: orange chair); edge colours are decontaminated (pymatting foreground estimate,
+    run at ≤ 1600 px). ≈ 4-7 s per format."""
+    import cv2
+    from pymatting import estimate_foreground_ml
+    rgb = np.asarray(img.convert("RGB"))
+    a0 = np.asarray(rgba.getchannel("A")).astype(np.float32) / 255
+    h, w = a0.shape
+    k = max(3, int(min(w, h) * 0.006))
+    sq = np.ones((2 * k + 1, 2 * k + 1), np.uint8)
+    band = cv2.dilate((a0 > 0.02).astype(np.uint8), sq) & cv2.dilate((a0 < 0.98).astype(np.uint8), sq)
+    grey = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    a = np.where(band > 0, np.clip(_guided(grey, a0, max(4, k), 1e-4), 0, 1), a0)
+    a = np.clip((a - 0.08) / 0.84, 0, 1)
+    e = max(2, round(min(w, h) / 500))
+    ae = cv2.GaussianBlur(cv2.erode(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1))),
+                          (0, 0), e * 0.6)
+    wgt = np.clip((np.linspace(0, 1, h)[:, None] - 0.3) / 0.15, 0, 1).astype(np.float32)
+    a = a * (1 - wgt) + np.minimum(a, ae) * wgt
+    try:
+        sc = min(1.0, 1600 / max(w, h))
+        sw, sh = max(1, int(w * sc)), max(1, int(h * sc))
+        fg = estimate_foreground_ml(cv2.resize(rgb, (sw, sh)).astype(np.float64) / 255,
+                                    cv2.resize(a, (sw, sh)).astype(np.float64))
+        fg = cv2.resize((np.clip(fg, 0, 1) * 255).astype(np.uint8), (w, h))
+        edge = cv2.GaussianBlur(band.astype(np.float32), (0, 0), k / 2)[..., None]
+        rgb = (rgb * (1 - edge) + fg * edge).astype(np.uint8)
+    except Exception:  # noqa: BLE001  (pymatting missing / failed: the alpha alone is already better)
+        pass
+    out = Image.fromarray(rgb).convert("RGBA")
+    out.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
+    return out
+
+
 def _lama_model(models_dir: Path):
     global _lama
     if _lama is None:

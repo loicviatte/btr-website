@@ -416,3 +416,11 @@ changed, restarts the systemd service `btr-bot`, and rolls back automatically if
   (`assets/bg_library.jpg`, books only, no lamp, « beaucoup trop flou » → light blur), gold haze only in the bottom half;
   vertical = layout « b » (`V2_VERTICAL`: guest big at the top under the logo, quote + name at the bottom over a dark
   ramp from y 820; « a » quote on top, « c » very close-up, design.json instagram.layout).
+  Final round (16.12 evening, validated): backgrounds NEVER zoomed (« sans zoom le bg »): `assets/bg_library_wide.jpg`
+  (1920×1080, books left → gold line at x≈1070 → black slats, two set crops blended) for the horizontal AND the square
+  (`W >= H`, square = centre 1080 of it); `assets/bg_library.jpg` is now 1080×1920 (bookshelf column of a set photo at
+  the same scale, desk lamp inpainted) for the vertical. Square layout = « A » (quote left, guest right, as horizontal).
+  No BTR logo on the vertical (`logo=(0, 0, 0)`, template skips it). Cut-out edges: `imaging.refine_edges` after
+  `cutout` in `_v2_images` (guided filter on the alpha in a band round the outline, tightened, body pulled in ~2 px
+  below 30 % height, edge colours decontaminated with pymatting ≤ 1600 px; kills the orange chair rim; ≈ 4-7 s per
+  format; box-filter guided filter because opencv-headless has no ximgproc). One-shot thumbs_v2c_1216 redoes Kristina.

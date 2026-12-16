@@ -39,7 +39,7 @@ html,body{margin:0;background:#0e0c0a}
     {% if bottom %}<p id="bottom">{{ bottom }}”</p>{% endif %}
   </div>
   <p class="name" id="name">{{ name }}</p>
-  <img class="logo" src="{{ assets }}/btr-secondary-white.png">
+  {% if logo_w %}<img class="logo" src="{{ assets }}/btr-secondary-white.png">{% endif %}
   {% with part_size=part_size, part_right=part_right, part_top=part_top %}{% include "_part.html" %}{% endwith %}
 </div>
 <script>
