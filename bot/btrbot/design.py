@@ -15,14 +15,19 @@ _TEXT = {
     "word_gap": (0, "écart ajouté entre les mots d'une même ligne (px)"),
 }
 
+_NEW = {"new_design": (True, "nouveau design (l'invité seul en grand, mot clé dans un cadre or, comme Flavia) "
+                                 "ou ancien (invité + Marius détourés)")}
+
 PARAMS = {
     "youtube": {
+        **_NEW,
         "text_dx": (0, "décalage du texte vers la droite (px, négatif = gauche)"),
         "text_dy": (0, "décalage du texte vers le bas (px, négatif = haut)"),
         **_TEXT,
         "text_front": (True, "texte devant les personnes (oui) ou derrière (non)"),
     },
     "square": {
+        **_NEW,
         "text_dx": (0, "décalage du texte vers la droite (px, négatif = gauche)"),
         "text_dy": (0, "décalage du texte vers le bas (px, négatif = haut)"),
         **_TEXT,
@@ -30,6 +35,9 @@ PARAMS = {
         "marius_front": (True, "Marius devant l'invitée (oui) ou derrière (non)"),
     },
     "instagram": {
+        **_NEW,
+        "text_dx": (0, "nouveau design : décalage du texte vers la droite (px)"),
+        "text_dy": (0, "nouveau design : décalage du texte vers le bas (px)"),
         "text_anchor_head": (True, "le texte se cale sur la tête de l'invité (oui) ou reste à la position x/y (non)"),
         "head_dist": (-10, "distance entre la dernière ligne et le haut de la tête (px, négatif = plus haut)"),
         "head_margin": (10, "marge entre les mots et le bord de la tête (px)"),

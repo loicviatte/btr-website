@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{# New design (Loïc 16.12, the Flavia Cacace / Ballroom Girl Talk thumbnails made in Affinity, BTR_MINIA pages 6-7):
+   the guest alone, big, cut out on the blurred set + gold haze; the quote on the left in white capitals, the opening
+   quote mark gold, the key word white in a gold box, the closing mark after the last word; the name in light gold
+   under the quote; BTR logo top left. #}
+<style>
+@font-face{font-family:"PP Monument Extended";src:url("{{ assets }}/PPMonumentExtended-Heavy.woff2") format("woff2");font-weight:800 900}
+html,body{margin:0;background:#0e0c0a}
+.f{position:relative;width:{{ W }}px;height:{{ H }}px;overflow:hidden;background:#0e0c0a;font-family:"PP Monument Extended","Arial Black",sans-serif;color:#fff}
+.bg{position:absolute;left:0;top:0;width:{{ W }}px;height:{{ H }}px;object-fit:cover}
+.haze{position:absolute;inset:0;background:linear-gradient(180deg,rgba(223,191,44,0) 0%,rgba(223,191,44,.14) 50%,rgba(223,191,44,.70) 100%)}
+.cut{position:absolute;left:{{ cut_left }}px;top:{{ cut_top }}px;width:{{ cut_w }}px;z-index:2}
+{% if name_shade %}.shade{position:absolute;left:0;right:0;top:{{ shade_top }}px;bottom:0;z-index:3;background:linear-gradient(180deg{% for a, p in shade %},rgba(0,0,0,{{ a }}) {{ p }}%{% endfor %})}{% endif %}
+#q{position:absolute;left:{{ text_left }}px;top:{{ text_top }}px;z-index:4;display:flex;flex-direction:column;align-items:flex-start}
+#q p{margin:0;font-weight:800;line-height:1.12;text-transform:uppercase}
+#top,#bottom{max-width:{{ max_w }}px;text-wrap:balance}
+#bottom{align-self:stretch;text-align:right}
+#keyrow{margin:{{ key_gap }}px 0 {{ key_gap }}px 0;display:inline-block;background:#fecb7a;padding:{{ pad_y }}px {{ pad_x }}px;line-height:1;white-space:nowrap}
+.g{color:#fecb7a}
+.name{position:absolute;left:{{ text_left }}px;margin:0;font-weight:800;line-height:1.15;color:#fcdf9a;text-transform:uppercase;max-width:{{ (max_w * 0.8)|int }}px;text-wrap:balance;z-index:5}
+.logo{position:absolute;left:{{ logo_x }}px;top:{{ logo_y }}px;width:{{ logo_w }}px;z-index:6}
+</style>
+</head>
+<body>
+<div class="f">
+  <img class="bg" src="{{ bg }}">
+  <div class="haze"></div>
+  <img class="cut" src="{{ cut }}">
+  {% if name_shade %}<div class="shade"></div>{% endif %}
+  <div id="q">
+    {% if top %}<p id="top"><span class="g">“</span>{{ top }}</p>{% endif %}
+    <p id="keyrow"><span id="key">{% if not top %}<span class="g" style="color:#fff">“</span>{% endif %}{{ key }}{% if not bottom %}”{% endif %}</span></p>
+    {% if bottom %}<p id="bottom">{{ bottom }}”</p>{% endif %}
+  </div>
+  <p class="name" id="name">{{ name }}</p>
+  <img class="logo" src="{{ assets }}/btr-secondary-white.png">
+  {% with part_size=part_size, part_right=part_right, part_top=part_top %}{% include "_part.html" %}{% endwith %}
+</div>
+<script>
+window.fit = () => {
+  const q = document.getElementById('q'), key = document.getElementById('key'), keyrow = document.getElementById('keyrow');
+  const lines = [document.getElementById('top'), document.getElementById('bottom')].filter(Boolean);
+  const name = document.getElementById('name');
+  const maxW = {{ max_w }}, maxBottom = {{ max_bottom }};
+  let s = Math.round({{ fs }} * {{ d.small_scale }}), k = Math.round({{ ks }} * {{ d.key_scale }});
+  q.style.wordSpacing = {{ d.word_gap }} + 'px';
+  const apply = () => {
+    lines.forEach(e => e.style.fontSize = s + 'px');
+    key.style.fontSize = k + 'px';
+    keyrow.style.margin = ({{ key_gap }} + {{ d.line_gap }}) + 'px 0';
+    name.style.fontSize = Math.round(s * {{ name_ratio }}) + 'px';
+    // the block is as wide as its widest real line (a wrapped line leaves the paragraph at max width)
+    let w = keyrow.getBoundingClientRect().width;
+    for (const p of lines) {
+      p.style.width = ''; const r = document.createRange(); r.selectNodeContents(p);
+      for (const rc of r.getClientRects()) w = Math.max(w, rc.right - p.getBoundingClientRect().left);
+    }
+    lines.forEach(p => p.style.width = Math.ceil(w) + 'px');
+    q.style.left = ({{ text_left }} + {{ d.text_dx }}) + 'px';
+    q.style.top = ({{ text_top }} + {{ d.text_dy }}) + 'px';
+    const qb = q.getBoundingClientRect();
+    {% if name_at %}name.style.top = {{ name_at }} + 'px';{% else %}name.style.top = Math.round(qb.bottom + {{ name_gap }}) + 'px';{% endif %}
+    name.style.left = ({{ text_left }} + {{ d.text_dx }}) + 'px';
+    return {w, bottom: {% if name_at %}qb.bottom{% else %}name.getBoundingClientRect().bottom{% endif %}};
+  };
+  let r = apply();
+  while ((keyrow.getBoundingClientRect().width > maxW || r.bottom > maxBottom) && s > 36) {
+    s -= 2; k = Math.round(k * (s / (s + 2))); r = apply();
+  }
+  return {small: s, key: k, width: r.w, bottom: r.bottom};
+};
+</script>
+</body>
+</html>

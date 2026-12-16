@@ -105,6 +105,80 @@ def instagram(work: Path, models_dir: Path, guest_4k: Path, face: dict, quote: d
     return jpg
 
 
+# New design (Loïc 16.12: « comme le nouveau design, épisodes Flavia et Ballroom Girl Talk »), from the Affinity
+# boards BTR_MINIA (Flavia 16:9 = page 7): the guest alone, big, cut out on the blurred set; per format: where the face
+# centre lands (x, y), face-box height (px), text block left / top, small / key font sizes, widths, lowest text line.
+V2 = {
+    "youtube": dict(W=1920, H=1080, fx=1380, fy=470, fpx=300, text_left=100, text_top=300, fs=80, ks=140,
+                    max_w=1000, max_bottom=1030, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=None),
+    "instagram": dict(W=1080, H=1920, fx=540, fy=1080, fpx=330, text_left=78, text_top=250, fs=80, ks=140,
+                      max_w=924, max_bottom=770, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=1650),
+    "square": dict(W=1080, H=1080, fx=800, fy=470, fpx=230, text_left=60, text_top=190, fs=58, ks=100,
+                   max_w=640, max_bottom=1030, logo=(18, 9, 220), part=(48, 26, 24), name_at=None),
+}
+
+
+def _v2_images(work: Path, fmt: str, guest_4k: Path, face: dict) -> dict:
+    """Blurred set (whole frame, cover, centred on the guest) + the guest cut out at the format's scale."""
+    from PIL import ImageEnhance, ImageFilter
+    L = V2[fmt]
+    W, H = L["W"], L["H"]
+    src = Image.open(guest_4k).convert("RGB")
+    SW, SH = src.size
+    fh = float(face.get("fh") or 0.2)
+    cx = float(face.get("cx") or 0.5)
+    cy = float(face.get("top", 0.3)) + fh / 2
+    # background: cover W×H, centred on the guest, blurred at quarter size, a little darker
+    k = max(W / SW, H / SH)
+    bw, bh = round(SW * k), round(SH * k)
+    bx = int(max(0, min(bw - W, cx * bw - W / 2)))
+    small = src.resize((max(1, bw // 4), max(1, bh // 4)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(9))
+    bg = small.resize((bw, bh), Image.BILINEAR).crop((bx, 0, bx + W, H))
+    ImageEnhance.Brightness(bg).enhance(0.78).save(work / f"v2_{fmt}_bg.jpg", quality=90)
+    # guest: face box fpx tall, centre at (fx, fy); never leave the bottom of the canvas uncovered
+    s = L["fpx"] / (fh * SH)
+    ox, oy = L["fx"] - cx * SW * s, L["fy"] - cy * SH * s
+    if oy + SH * s < H:
+        oy = H - SH * s
+    x0, y0 = max(0.0, -ox / s), max(0.0, -oy / s)
+    x1, y1 = min(SW, (W - ox) / s), min(SH, (H - oy) / s)
+    crop = src.crop((int(x0), int(y0), int(x1), int(y1)))
+    cw, ch = max(1, round((x1 - x0) * s)), max(1, round((y1 - y0) * s))
+    cut = imaging.cutout(crop.resize((cw, ch), Image.LANCZOS))
+    cut.save(work / f"v2_{fmt}_cut.png")
+    return {"bg": f"v2_{fmt}_bg.jpg", "cut": f"v2_{fmt}_cut.png", "cut_left": round(ox + x0 * s),
+            "cut_top": round(oy + y0 * s), "cut_w": cw}
+
+
+def v2(work: Path, fmt: str, guest_4k: Path, face: dict, quote: dict, guest_name: str, d: dict | None = None) -> Path:
+    """One thumbnail in the new design (« youtube » | « instagram » | « square »)."""
+    d = d or design.load(Path("/nonexistent"), fmt)
+    work.mkdir(parents=True, exist_ok=True)
+    L = V2[fmt]
+    img = _v2_images(work, fmt, guest_4k, face)
+    shade = []
+    if L["name_at"]:                       # long, eased dark ramp so the name reads on the clothes (no visible line)
+        for i in range(11):
+            t = i / 10
+            shade.append((round(0.88 * t * t * (3 - 2 * t), 3), round(t * 72)))
+        shade.append((0.88, 100))
+    html = env.get_template("v2.html").render(
+        assets=ASSETS.as_uri(), W=L["W"], H=L["H"], **img, text_left=L["text_left"], text_top=L["text_top"],
+        fs=L["fs"], ks=L["ks"], max_w=L["max_w"], max_bottom=L["max_bottom"], key_gap=round(L["fs"] * 0.35),
+        pad_x=round(L["ks"] * 0.15), pad_y=round(L["ks"] * 0.13), name_ratio=0.6, name_gap=round(L["fs"] * 0.42),
+        name_at=L["name_at"], name_shade=bool(L["name_at"]), shade_top=1100, shade=shade,
+        logo_x=L["logo"][0], logo_y=L["logo"][1], logo_w=L["logo"][2],
+        part_size=L["part"][0], part_right=L["part"][1], part_top=L["part"][2],
+        top=quote.get("top", ""), key=quote["key"], bottom=quote.get("bottom", ""), name=guest_name, d=d)
+    page = work / f"{fmt}.html"
+    page.write_text(html)
+    png = work / f"thumb_{fmt}.png"
+    _shot(page, png, L["W"], L["H"])
+    jpg = work / f"thumb_{fmt}.jpg"
+    Image.open(png).convert("RGB").save(jpg, quality=90 if fmt == "youtube" else 92, optimize=fmt == "youtube")
+    return jpg
+
+
 def badge(work: Path, bg: Path, part: str) -> Path:
     """An existing YouTube thumbnail (any size, 16:9) + the PART badge, as a 1920x1080 JPEG."""
     work.mkdir(parents=True, exist_ok=True)

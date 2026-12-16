@@ -398,3 +398,15 @@ changed, restarts the systemd service `btr-bot`, and rolls back automatically if
   reel's shots). `reel_repicture(dry=True)` = would the framing change (and where), no render. reels_reframe now also
   works on a validated reel not filed yet. Boot one-shot close_split_1210: Flavia's reels in preview reframed and
   sent, validated ones checked (dry) and listed.
+- New thumbnail design (Loïc 16.12: « comme le nouveau design, épisodes Flavia et Ballroom Girl Talk », made by hand in
+  Affinity, BTR_MINIA pages 6-7): `render.v2` + `templates/v2.html`, all 3 formats, the guest ALONE big and cut out
+  (`_v2_images`: face box fpx tall at (fx, fy) per format in `render.V2`, cut-out of the visible part only; background =
+  the same frame blurred at quarter size, ×0.78), gold haze (#DFBF2C 0 → .14 at 50 % → .70), quote left in white caps:
+  opening mark gold, key word white in a #FECB7A box, closing mark after the last word, lines after the key right-aligned
+  to the block, `text-wrap: balance`; name #FCDF9A at 0.6 × the small size under the block (vertical: at y 1650 over an
+  eased dark ramp from y 1100); BTR logo top left; PART badge. window.fit shrinks the text until the key box fits
+  max_w and the block stays above max_bottom (vertical: above the head). design.json « new_design » per format (default
+  on; off = the old guest + Marius templates); `needs_marius()`: no Marius photo asked while every format is new
+  (pick_marius = pick_guest). text_dx / text_dy / key_scale / small_scale / line_gap / word_gap apply. Boot one-shot
+  thumbs_v2_1216: Kristina (JWOadfrSTPA) thumbnails made again if still at thumbs_proposed. Not done: the partner logo /
+  pink box of Ballroom Girl Talk, two guests side by side.

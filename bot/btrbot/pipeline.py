@@ -119,6 +119,9 @@ def _render_thumbs(ep: Episode, models_dir: Path, only: str | None = None, skip=
         return d
     want = [d for d in ("youtube", "square", "instagram") if only in (None, d) and d not in skip]
     out: dict[str, Path] = {}
+    for fmt in [f for f in want if lay(f).get("new_design")]:      # Loïc 16.12: the Flavia / BGT design
+        out[fmt] = render.v2(work, fmt, Path(g["hires"]), g, q, name, lay(fmt))
+    want = [f for f in want if f not in out]
     # the square reuses the frames/cut-outs made by the YouTube render
     if "youtube" in want or ("square" in want and not (work / "yt_marius_cut.png").exists()):
         yt = render.youtube(work, Path(g["hires"]), g["cx"], Path(m["hires"]), m["cx"], q, name, lay("youtube"))

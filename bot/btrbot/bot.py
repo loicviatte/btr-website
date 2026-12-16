@@ -923,13 +923,19 @@ async def write_description(ctx, ep, instruction: str = ""):
     await revise_description(ctx, ep, "" if generic and len(instruction) < 400 else instruction)
 
 
+def needs_marius() -> bool:
+    """A Marius photo is only needed while a format still uses the old design (guest + Marius cut out)."""
+    import btrbot.design as _d
+    return any(not _d.load(cfg.data_dir, f).get("new_design") for f in ("youtube", "instagram", "square"))
+
+
 async def make_thumbs(ctx, ep, only: str | None = None):
     if only:
         await say(ctx, f"🎨 Je refais uniquement la miniature {THUMB_LABELS[only]} (les autres ne changent pas)…")
     elif validated(ep):
         await say(ctx, "🎨 Je refais les miniatures non validées. " + valid_status(ep))
     else:
-        await say(ctx, "🎨 Je fabrique les 3 miniatures : YouTube, Instagram vertical et carré (détourage, extension, voile or)… ~4 min")
+        await say(ctx, "🎨 Je fabrique les 3 miniatures : YouTube, Instagram vertical et carré (détourage, voile or)… ~3 min")
     thumbs = await run(pipe.thumbnails, ep, only)
     if not ep.get("description"):
         ep["description"] = await run(pipe.description, ep)
@@ -3948,9 +3954,12 @@ async def on_button(update: Update, ctx):
         ep[f"pick_{who}"] = ep[f"cand_{who}"][int(i)]
         ep.data.pop("validated", None)
         ep.save()
-        if who == "guest" and not ep.get("pick_marius"):
+        if who == "guest" and not ep.get("pick_marius") and needs_marius():
             await guarded(ctx, "Recherche d'images", propose_frames(ctx, ep, "marius"))
         else:
+            if who == "guest" and not needs_marius():
+                ep["pick_marius"] = ep["pick_guest"]      # new design: the guest alone (no Marius photo to choose)
+                ep.save()
             await guarded(ctx, "Miniatures", make_thumbs(ctx, ep))
     elif d.startswith("val:"):
         ep["validated"] = validated(ep) + [d.split(":")[1]]
@@ -4458,9 +4467,12 @@ async def on_photo(update: Update, ctx):
     x, y, w, h = f.box
     ep[f"pick_{who}"] = {"t": -1, "hires": str(path), "cx": (x + w / 2) / W, "top": y / H, "fh": h / H}
     ep.save()
-    if who == "guest":
+    if who == "guest" and needs_marius():
         await guarded(ctx, "Recherche d'images", propose_frames(ctx, ep, "marius"))
     else:
+        if who == "guest":
+            ep["pick_marius"] = ep["pick_guest"]          # new design: the guest alone
+            ep.save()
         await guarded(ctx, "Miniatures", make_thumbs(ctx, ep))
 
 
@@ -4787,6 +4799,21 @@ async def on_boot(app):
             finally:
                 topics.TOPIC.reset(tok)
         app.job_queue.run_once(_reel7, when=110, name="reel7-flash-1103")
+    if not reg.data.get("thumbs_v2_1216"):          # Loïc 16.12: Kristina's thumbnails again, in the new design
+        reg.data["thumbs_v2_1216"] = True
+        reg.save()
+
+        async def _v2(ctx):
+            ep = reg.episode("JWOadfrSTPA")
+            if not ep.get("pick_guest") or ep.stage != "thumbs_proposed":     # published: never moved back
+                return
+            tok = topics.TOPIC.set("thumbs")
+            try:
+                await say(ctx, "🎨 Nouveau design des miniatures (comme Flavia) : je refais celles de Kristina.")
+                bg(ctx, "Miniatures (nouveau design)", make_thumbs(ctx, ep))
+            finally:
+                topics.TOPIC.reset(tok)
+        app.job_queue.run_once(_v2, when=90, name="thumbs-v2-1216")
     if not reg.data.get("close_split_1210"):        # Loïc 10.12: Flavia reel 9, split screen on Marius's close-up
         reg.data["close_split_1210"] = True
         reg.save()
