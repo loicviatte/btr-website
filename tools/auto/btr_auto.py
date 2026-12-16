@@ -108,6 +108,10 @@ def srt_passages(path, max_secs=28, max_chars=420):
         text = ' '.join(lines[ti + 1:])
         text = re.sub(r'<[^>]+>', '', text).replace('&gt;&gt;', '').replace('>>', '').strip()
         if text: cues.append((sec, text))
+    # DaVinci exports often start at timecode 01:00:00:00: shift back to video time
+    if cues and cues[0][0] >= 3600:
+        off = cues[0][0] // 3600 * 3600
+        cues = [(s - off, t) for s, t in cues]
     # YouTube auto captions repeat the previous line as the first line of the next cue: drop overlaps
     out, last = [], ''
     for sec, text in cues:
