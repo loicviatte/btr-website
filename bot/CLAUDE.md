@@ -408,5 +408,11 @@ changed, restarts the systemd service `btr-bot`, and rolls back automatically if
   max_w and the block stays above max_bottom (vertical: above the head). design.json « new_design » per format (default
   on; off = the old guest + Marius templates); `needs_marius()`: no Marius photo asked while every format is new
   (pick_marius = pick_guest). text_dx / text_dy / key_scale / small_scale / line_gap / word_gap apply. Boot one-shot
-  thumbs_v2_1216: Kristina (JWOadfrSTPA) thumbnails made again if still at thumbs_proposed. Not done: the partner logo /
+  thumbs_v2b_1216: Kristina (JWOadfrSTPA) thumbnails made again if still at thumbs_proposed. Not done: the partner logo /
   pink box of Ballroom Girl Talk, two guests side by side.
+  Validated with Loïc the same day (previews made in his Claude session): horizontal = face box 400 px at (1340, 500),
+  moved left (fx_min) or enlarged so the photo always reaches the right edge (no hard cut on the guest), quote 96 / 176
+  px centred in height, dark side veil for the text; background = ALWAYS the same blurred library of the set
+  (`assets/bg_library.jpg`, books only, no lamp, « beaucoup trop flou » → light blur), gold haze only in the bottom half;
+  vertical = layout « b » (`V2_VERTICAL`: guest big at the top under the logo, quote + name at the bottom over a dark
+  ramp from y 820; « a » quote on top, « c » very close-up, design.json instagram.layout).

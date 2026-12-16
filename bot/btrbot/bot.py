@@ -4799,8 +4799,8 @@ async def on_boot(app):
             finally:
                 topics.TOPIC.reset(tok)
         app.job_queue.run_once(_reel7, when=110, name="reel7-flash-1103")
-    if not reg.data.get("thumbs_v2_1216"):          # Loïc 16.12: Kristina's thumbnails again, in the new design
-        reg.data["thumbs_v2_1216"] = True
+    if not reg.data.get("thumbs_v2b_1216"):         # Loïc 16.12: Kristina's thumbnails again, in the validated new design
+        reg.data["thumbs_v2b_1216"] = True
         reg.save()
 
         async def _v2(ctx):

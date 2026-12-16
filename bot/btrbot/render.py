@@ -109,35 +109,51 @@ def instagram(work: Path, models_dir: Path, guest_4k: Path, face: dict, quote: d
 # boards BTR_MINIA (Flavia 16:9 = page 7): the guest alone, big, cut out on the blurred set; per format: where the face
 # centre lands (x, y), face-box height (px), text block left / top, small / key font sizes, widths, lowest text line.
 V2 = {
-    "youtube": dict(W=1920, H=1080, fx=1380, fy=470, fpx=300, text_left=100, text_top=300, fs=80, ks=140,
-                    max_w=1000, max_bottom=1030, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=None),
-    "instagram": dict(W=1080, H=1920, fx=540, fy=1080, fpx=330, text_left=78, text_top=250, fs=80, ks=140,
-                      max_w=924, max_bottom=770, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=1650),
-    "square": dict(W=1080, H=1080, fx=800, fy=470, fpx=230, text_left=60, text_top=190, fs=58, ks=100,
-                   max_w=640, max_bottom=1030, logo=(18, 9, 220), part=(48, 26, 24), name_at=None),
+    "youtube": dict(W=1920, H=1080, fx=1340, fy=500, fpx=400, fx_min=1180, text_left=100, text_top=None, fs=96,
+                    ks=176, max_w=960, max_bottom=1040, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=None),
+    "instagram": dict(W=1080, H=1920, fx=540, fy=1130, fpx=400, fx_min=420, text_left=78, text_top=250, fs=90, ks=164,
+                      max_w=924, max_bottom=760, logo=(22.6, 11.6, 281), part=(63, 34, 30), name_at=1660),
+    "square": dict(W=1080, H=1080, fx=790, fy=560, fpx=300, fx_min=700, text_left=60, text_top=None, fs=64, ks=116,
+                   max_w=600, max_bottom=1040, logo=(18, 9, 220), part=(48, 26, 24), name_at=None),
 }
 
 
-def _v2_images(work: Path, fmt: str, guest_4k: Path, face: dict) -> dict:
+V2_VERTICAL = {   # 3 proposals for the vertical (Loïc 16.12), picked with design.json instagram.layout
+    "a": dict(fx=540, fy=1150, fpx=430, fx_min=420, text_top=250, fs=100, ks=190, max_bottom=780, name_at=1690,
+              text_anchor=None, shade_top=1150),
+    "b": dict(fx=540, fy=660, fpx=470, fx_min=420, text_top=None, fs=96, ks=180, max_bottom=1700, name_at=None,
+              text_anchor=1700, shade_top=820),
+    "c": dict(fx=600, fy=1300, fpx=600, fx_min=480, text_top=230, fs=92, ks=176, max_bottom=760, name_at=1700,
+              text_anchor=None, shade_top=1250),
+}
+
+
+def _v2_images(work: Path, fmt: str, guest_4k: Path, face: dict, L: dict | None = None) -> dict:
     """Blurred set (whole frame, cover, centred on the guest) + the guest cut out at the format's scale."""
-    from PIL import ImageEnhance, ImageFilter
-    L = V2[fmt]
+    L = L or V2[fmt]
     W, H = L["W"], L["H"]
     src = Image.open(guest_4k).convert("RGB")
     SW, SH = src.size
     fh = float(face.get("fh") or 0.2)
     cx = float(face.get("cx") or 0.5)
     cy = float(face.get("top", 0.3)) + fh / 2
-    # background: cover W×H, centred on the guest, blurred at quarter size, a little darker
-    k = max(W / SW, H / SH)
-    bw, bh = round(SW * k), round(SH * k)
-    bx = int(max(0, min(bw - W, cx * bw - W / 2)))
-    small = src.resize((max(1, bw // 4), max(1, bh // 4)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(9))
-    bg = small.resize((bw, bh), Image.BILINEAR).crop((bx, 0, bx + W, H))
-    ImageEnhance.Brightness(bg).enhance(0.78).save(work / f"v2_{fmt}_bg.jpg", quality=90)
+    # background: always the same blurred library of the set (Loïc 16.12: « c'est toujours le même »),
+    # assets/bg_library.jpg (1920×1080, made from a wide shot of the set), cover W×H, centred
+    lib = Image.open(ASSETS / "bg_library.jpg").convert("RGB")
+    k = max(W / lib.size[0], H / lib.size[1])
+    bw, bh = round(lib.size[0] * k), round(lib.size[1] * k)
+    bx, by = (bw - W) // 2, (bh - H) // 2
+    lib.resize((bw, bh), Image.BICUBIC).crop((bx, by, bx + W, by + H)).save(work / f"v2_{fmt}_bg.jpg", quality=90)
     # guest: face box fpx tall, centre at (fx, fy); never leave the bottom of the canvas uncovered
     s = L["fpx"] / (fh * SH)
-    ox, oy = L["fx"] - cx * SW * s, L["fy"] - cy * SH * s
+    # the right edge of the photo must reach the canvas edge (else the guest ends in a hard vertical cut, Kristina
+    # 16.12): move the guest left, down to fx_min, then make her bigger
+    fx = L["fx"]
+    if fx + (1 - cx) * SW * s < W:
+        fx = max(L["fx_min"], W - (1 - cx) * SW * s)
+        if fx + (1 - cx) * SW * s < W:
+            s = (W - fx) / ((1 - cx) * SW)
+    ox, oy = fx - cx * SW * s, L["fy"] - cy * SH * s
     if oy + SH * s < H:
         oy = H - SH * s
     x0, y0 = max(0.0, -ox / s), max(0.0, -oy / s)
@@ -154,19 +170,23 @@ def v2(work: Path, fmt: str, guest_4k: Path, face: dict, quote: dict, guest_name
     """One thumbnail in the new design (« youtube » | « instagram » | « square »)."""
     d = d or design.load(Path("/nonexistent"), fmt)
     work.mkdir(parents=True, exist_ok=True)
-    L = V2[fmt]
-    img = _v2_images(work, fmt, guest_4k, face)
+    L = dict(V2[fmt])
+    if fmt == "instagram":
+        L.update(V2_VERTICAL.get(str(d.get("layout") or "b"), V2_VERTICAL["b"]))
+    img = _v2_images(work, fmt, guest_4k, face, L)
     shade = []
-    if L["name_at"]:                       # long, eased dark ramp so the name reads on the clothes (no visible line)
+    if L["name_at"] or L.get("text_anchor"):   # long, eased dark ramp so the text reads on the clothes (no visible line)
         for i in range(11):
             t = i / 10
             shade.append((round(0.88 * t * t * (3 - 2 * t), 3), round(t * 72)))
         shade.append((0.88, 100))
     html = env.get_template("v2.html").render(
-        assets=ASSETS.as_uri(), W=L["W"], H=L["H"], **img, text_left=L["text_left"], text_top=L["text_top"],
+        assets=ASSETS.as_uri(), W=L["W"], H=L["H"], **img, text_left=L["text_left"], text_top=L["text_top"] or 0,
         fs=L["fs"], ks=L["ks"], max_w=L["max_w"], max_bottom=L["max_bottom"], key_gap=round(L["fs"] * 0.35),
         pad_x=round(L["ks"] * 0.15), pad_y=round(L["ks"] * 0.13), name_ratio=0.6, name_gap=round(L["fs"] * 0.42),
-        name_at=L["name_at"], name_shade=bool(L["name_at"]), shade_top=1100, shade=shade,
+        name_at=L["name_at"], name_shade=bool(shade), shade_top=L.get("shade_top", 1100), shade=shade,
+        text_anchor=L.get("text_anchor"),
+        center_y=round(L["H"] * 0.53), text_top_fixed=L["text_top"],
         logo_x=L["logo"][0], logo_y=L["logo"][1], logo_w=L["logo"][2],
         part_size=L["part"][0], part_right=L["part"][1], part_top=L["part"][2],
         top=quote.get("top", ""), key=quote["key"], bottom=quote.get("bottom", ""), name=guest_name, d=d)

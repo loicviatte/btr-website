@@ -38,6 +38,8 @@ PARAMS = {
         **_NEW,
         "text_dx": (0, "nouveau design : décalage du texte vers la droite (px)"),
         "text_dy": (0, "nouveau design : décalage du texte vers le bas (px)"),
+        "layout": ("b", "nouveau design vertical : a = citation en haut, b = citation en bas sous le visage, "
+                        "c = très gros plan, citation en haut"),
         "text_anchor_head": (True, "le texte se cale sur la tête de l'invité (oui) ou reste à la position x/y (non)"),
         "head_dist": (-10, "distance entre la dernière ligne et le haut de la tête (px, négatif = plus haut)"),
         "head_margin": (10, "marge entre les mots et le bord de la tête (px)"),
@@ -62,6 +64,8 @@ def _overrides(data_dir: Path) -> dict:
 
 
 def _coerce(default, value):
+    if isinstance(default, str):
+        return str(value).strip().lower()
     if isinstance(default, bool):
         if isinstance(value, str):
             return value.strip().lower() in ("1", "true", "oui", "yes", "on", "devant")
@@ -89,7 +93,7 @@ def set_value(data_dir: Path, fmt: str, name: str, value) -> object:
         raise KeyError(f"{fmt}.{name}")
     default = PARAMS[fmt][name][0]
     cur = load(data_dir, fmt)[name]
-    if isinstance(value, str) and not isinstance(default, bool):
+    if isinstance(value, str) and not isinstance(default, (bool, str)):
         v = value.strip().replace(",", ".")
         if v[:1] in "+-" and len(v) > 1:
             new = cur + float(v)

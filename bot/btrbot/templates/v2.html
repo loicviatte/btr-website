@@ -11,11 +11,13 @@
 html,body{margin:0;background:#0e0c0a}
 .f{position:relative;width:{{ W }}px;height:{{ H }}px;overflow:hidden;background:#0e0c0a;font-family:"PP Monument Extended","Arial Black",sans-serif;color:#fff}
 .bg{position:absolute;left:0;top:0;width:{{ W }}px;height:{{ H }}px;object-fit:cover}
-.haze{position:absolute;inset:0;background:linear-gradient(180deg,rgba(223,191,44,0) 0%,rgba(223,191,44,.14) 50%,rgba(223,191,44,.70) 100%)}
+.haze{position:absolute;inset:0;background:linear-gradient(180deg,rgba(223,191,44,0) 0%,rgba(223,191,44,0) 45%,rgba(223,191,44,.08) 62%,rgba(223,191,44,.28) 80%,rgba(223,191,44,.70) 100%)}
+.side{position:absolute;inset:0;background:{% if W > H %}linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.35) 35%,rgba(0,0,0,0) 62%){% else %}linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.3) 30%,rgba(0,0,0,0) 45%){% endif %}}
 .cut{position:absolute;left:{{ cut_left }}px;top:{{ cut_top }}px;width:{{ cut_w }}px;z-index:2}
 {% if name_shade %}.shade{position:absolute;left:0;right:0;top:{{ shade_top }}px;bottom:0;z-index:3;background:linear-gradient(180deg{% for a, p in shade %},rgba(0,0,0,{{ a }}) {{ p }}%{% endfor %})}{% endif %}
 #q{position:absolute;left:{{ text_left }}px;top:{{ text_top }}px;z-index:4;display:flex;flex-direction:column;align-items:flex-start}
-#q p{margin:0;font-weight:800;line-height:1.12;text-transform:uppercase}
+#q p{margin:0;font-weight:800;line-height:1.1;text-transform:uppercase;text-shadow:0 4px 22px rgba(0,0,0,.35)}
+#keyrow{text-shadow:none !important;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #top,#bottom{max-width:{{ max_w }}px;text-wrap:balance}
 #bottom{align-self:stretch;text-align:right}
 #keyrow{margin:{{ key_gap }}px 0 {{ key_gap }}px 0;display:inline-block;background:#fecb7a;padding:{{ pad_y }}px {{ pad_x }}px;line-height:1;white-space:nowrap}
@@ -27,6 +29,7 @@ html,body{margin:0;background:#0e0c0a}
 <body>
 <div class="f">
   <img class="bg" src="{{ bg }}">
+  <div class="side"></div>
   <div class="haze"></div>
   <img class="cut" src="{{ cut }}">
   {% if name_shade %}<div class="shade"></div>{% endif %}
@@ -61,6 +64,16 @@ window.fit = () => {
     lines.forEach(p => p.style.width = Math.ceil(w) + 'px');
     q.style.left = ({{ text_left }} + {{ d.text_dx }}) + 'px';
     q.style.top = ({{ text_top }} + {{ d.text_dy }}) + 'px';
+    {% if text_anchor %}
+    // the block and the name end at text_anchor (quote at the bottom, under the face)
+    { const nh = name.getBoundingClientRect().height + {{ name_gap }};
+      q.style.top = Math.round({{ text_anchor }} - nh - q.getBoundingClientRect().height + {{ d.text_dy }}) + 'px'; }
+    {% elif not text_top_fixed %}
+    // centred in height with the name (Flavia: the quote sits in the middle, left), never under the logo
+    { const nh = name.getBoundingClientRect().height + {{ name_gap }};
+      const h = q.getBoundingClientRect().height + nh;
+      q.style.top = Math.max(190, Math.round({{ center_y }} - h / 2) + {{ d.text_dy }}) + 'px'; }
+    {% endif %}
     const qb = q.getBoundingClientRect();
     {% if name_at %}name.style.top = {{ name_at }} + 'px';{% else %}name.style.top = Math.round(qb.bottom + {{ name_gap }}) + 'px';{% endif %}
     name.style.left = ({{ text_left }} + {{ d.text_dx }}) + 'px';
