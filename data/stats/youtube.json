@@ -1,5 +1,5 @@
 {
- "date": "2026-12-31",
+ "date": "2027-01-01",
  "subscribers": 550,
  "channelViews": 91962,
  "episodes": [
@@ -19,7 +19,7 @@
    "id": "c8xICOkFwEI",
    "title": "Break the Routine with Ian Waite | From Strictly to Dance for Everyone",
    "publishedAt": "2026-09-01T16:45:26Z",
-   "views": 1413
+   "views": 1416
   },
   {
    "id": "bIJ-LJsgLbE",
@@ -37,7 +37,7 @@
    "id": "ktcEnjS1SF4",
    "title": "Break the Routine with Kiera Brunton | From Disney to American Smooth",
    "publishedAt": "2026-07-14T06:30:05Z",
-   "views": 1006
+   "views": 1007
   },
   {
    "id": "6SKeUQM4E1k",
@@ -91,25 +91,25 @@
    "id": "lcGtQMjiQWI",
    "title": "From Rivals to Co-Hosts | Break the Routine with Ballroom Girl Talk",
    "publishedAt": "2026-11-26T19:33:47Z",
-   "views": 1197
+   "views": 1199
   },
   {
    "id": "Kx54IDp-BVY",
    "title": "How Strictly Shapes a Celebrity's Journey | Break the Routine with Flavia Cacace",
    "publishedAt": "2026-12-08T19:38:31Z",
-   "views": 4206
+   "views": 4223
   },
   {
    "id": "pi1IhRO8v4w",
    "title": "She Left Everything Behind to Chase Her Dance Dream | Break the Routine with Oti Mabuse",
    "publishedAt": "2026-10-22T10:22:29Z",
-   "views": 6024
+   "views": 6027
   },
   {
    "id": "JWOadfrSTPA",
    "title": "She Says Hello to Robin Windsor Every Morning | Break the Routine with Kristina Rihanoff",
    "publishedAt": "2026-12-16T18:48:31Z",
-   "views": 1543
+   "views": 1546
   },
   {
    "id": "yO0vuX-Ygpc",
@@ -133,7 +133,7 @@
    "id": "PjDZ8X_JWY0",
    "title": "Why She Walked Away From Strictly After Two Wins | Break the Routine with Oti Mabuse (PART 2)",
    "publishedAt": "2026-10-27T17:25:33Z",
-   "views": 16688
+   "views": 16690
   }
  ]
 }
